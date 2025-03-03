@@ -59,7 +59,7 @@ code {
 #loginPopupContainer {
   position: absolute;
   top: 47px;
-  z-index: 10000;
+  z-index: 50;
   color: black;
   background-color: white;
   border-color: #003049;
@@ -224,4 +224,43 @@ code {
 
 .wg-footer-app-version {
   font-size: x-small;
+}
+
+
+/***** offcanvas *****/
+
+.offcanvas-backdrop.show {
+  opacity: .65 !important;
+}
+
+.offcanvas {
+  width: 550px !important;
+}
+
+#offcanvasButton {
+  width: 235px;
+  height: 40px;
+  cursor: pointer;
+  position: fixed;
+  top: calc(50vh - 137.5px);
+  right: 20px;
+  color: white;
+  background-image: linear-gradient(60deg, #003049 0%, #0097e6 100%);
+  border-radius: 15px 15px 0 0;
+  border-color: var(--color-very-light);
+  transform: rotate(270deg);
+  transform-origin: right;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+}
+
+.offcanvas-header {
+  background-image: linear-gradient(60deg, #003049 0%, #00527d 100%);
+  color: white;
+}
+
+.offcanvas-icon {
+  color: #003049!important;
 }

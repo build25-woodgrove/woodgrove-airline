@@ -1,11 +1,15 @@
 import { Outlet } from "react-router-dom";
 import { NavigationBar } from "../components/NavigationBar.jsx";
+import {AboutThisDemo} from "../components/AboutThisDemo.jsx"
 
 const Layout = (props) => {
     return <>
         <header className="header">
             <NavigationBar />
         </header><div id="mainContent"><Outlet /></div>
+
+        {/* About this demo */}
+        <AboutThisDemo />
 
         {/* Footer */}
         <footer className="border-top footer text-muted" >
