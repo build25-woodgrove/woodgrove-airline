@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useRef } from 'react'
 import { authConfig } from "../../authConfig.js";
 
 export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
@@ -6,15 +6,15 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
     const [errorMessage, setErrorMessage] = useState("");
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
-    const [tos, setTos] = useState(true);
 
     const [formOneClass, setFormOneClass] = useState("");
     const [formTwoClass, setFormTwoClass] = useState("hide");
 
-    const [continuationToken, setContinuationToken] = useState(true);
+    const continuationToken = useRef("init value");
     const [oob, setOob] = useState("");
 
     const [displayName, setSisplayName] = useState("");
+    const [tosCheck, setTosCheck] = useState(true);
     const [flowStarted, setFlowStarted] = useState(false);
 
     const goToSignInPassword = () => {
@@ -105,7 +105,7 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
                 else {
                     // Proceed to the next step
                     // Show the email validation value 
-                    setContinuationToken(response.continuation_token);
+                    continuationToken.current = response.continuation_token;
                     setFormOneClass("hide");
                     setFormTwoClass("");
                     setFlowStarted(false);
@@ -129,7 +129,7 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
         const formData = new FormData();
         formData.append('client_id', authConfig.appID);
         formData.append('grant_type', 'oob');
-        formData.append('continuation_token', continuationToken);
+        formData.append('continuation_token', continuationToken.current);
         formData.append('oob', oob);
 
         // Invoke Microsoft Entra exteranl ID challenge endpoint 
@@ -151,8 +151,8 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
                 else {
                     // Proceed to the next step
                     // Call the token endpoint 
-                    setSignInFlowState(1);
-                    setFlowStarted(false);
+                    continuationToken.current = response.continuation_token;
+                    SignUp_4_token();
                 }
             })
             .catch((error) => {
@@ -162,6 +162,59 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
             );;
     }
 
+    function SignUp_4_token() {
+
+        // Start the flow
+        console.log("SignUp_4_token started");
+
+        // Prepare the request data
+        const formData = new FormData();
+        formData.append('client_id', authConfig.appID);
+        formData.append('continuation_token', continuationToken.current);
+        formData.append('grant_type', "continuation_token");
+        formData.append('username', username);
+        formData.append('scope', authConfig.scopes);
+
+        // Invoke Microsoft Entra exteranl ID token endpoint 
+        fetch(authConfig.baseUrl + '/oauth2/v2.0/token', {
+            method: 'POST',
+            mode: 'cors',
+            body: formData
+
+        }).then((response) => response.json())
+            .then((response) => {
+                console.log(response)
+
+                if (response.error) {
+                    // Error handling
+                    console.log("SignUp_4_token return error:");
+
+                    // Stop the animation
+                    setFlowStarted(false)
+
+                    // Show the error message
+                    setErrorMessage(getErrorMessage(response));
+                }
+                else {
+                    // Stop the animation
+                    setFlowStarted(false);
+
+                    // Get and store the access token
+                    localStorage.setItem("accessToken", response.access_token);
+
+                    // Get the claims from the token
+                    let claims = JSON.parse(window.atob(response.access_token.split('.')[1]))
+
+                    console.log(claims.name)
+                    setDisplayNameSate(claims.name);
+                }
+            })
+            .catch((error) => {
+                setFlowStarted(false);
+                setErrorMessage(error);
+            }
+            );;
+    }
     return (
 
         <>
@@ -172,7 +225,7 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
                     <input type="email" className="form-control form-control-sm" required id="attEmail"
                         value={username}
                         onChange={(e) => setUsername(e.target.value)} />
-                    <a href="#" className="wg-identity-link" onClick={goToSignInPassword}> Already have an account?</a>
+                    <a href="/#" className="wg-identity-link" onClick={goToSignInPassword}> Already have an account?</a>
                 </div>
                 <div className="mb-1">
                     <label htmlFor="attPassword" className="form-label wg-form-label">Password</label>
@@ -191,8 +244,8 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
                         onChange={(e) => setSisplayName(e.target.value)} />
                 </div>
                 <div className="form-check">
-                    <input className="form-check-input" type="checkbox" id="flexCheckChecked" checked />
-                    <label className="form-check-label wg-identity-checkbox" for="flexCheckChecked">
+                    <input className="form-check-input" type="checkbox" id="flexCheckChecked" defaultChecked={tosCheck} onChange={() => setTosCheck((prev) => !prev)} />
+                    <label className="form-check-label wg-identity-checkbox" htmlFor="flexCheckChecked" >
                         I agree to the <a href="https://woodgrovedemo.com/tos" target="_blank">terms of use</a> and the <a href="https://woodgrovedemo.com/Privacy" target="_blank">privacy policy</a>
                     </label>
                 </div>
