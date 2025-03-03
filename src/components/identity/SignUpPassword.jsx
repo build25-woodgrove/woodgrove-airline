@@ -261,8 +261,7 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
                         {flowStarted === true && <div className="spinner-border text-warning spinner-border-sm" role="status">
                             <span className="visually-hidden">Loading...</span>
                         </div>}
-                        &nbsp;
-                        Next</button>
+                        &nbsp;Next&nbsp;</button>
                 </div>
             </div >
 
@@ -285,8 +284,7 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
                         {flowStarted === true && <div className="spinner-border text-warning spinner-border-sm" role="status">
                             <span className="visually-hidden">Loading...</span>
                         </div>}
-                        &nbsp;
-                        Next</button>
+                        &nbsp;Next&nbsp;</button>
                 </div>
             </div>
 
