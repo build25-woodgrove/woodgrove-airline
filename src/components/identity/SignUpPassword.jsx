@@ -235,7 +235,7 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
                 </div>
                 <div className="mb-1">
                     <label htmlFor="attReEnterPassword" className="form-label wg-form-label">Re-enter password</label>
-                    <input type="password" className="form-control form-control-sm" id="attPassword" />
+                    <input type="password" className="form-control form-control-sm" id="attReEnterPassword" />
                 </div>
                 <div className="mb-1">
                     <label htmlFor="attDisplayName" className="form-label wg-form-label">Display name</label>
