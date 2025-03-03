@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useRef } from 'react'
 import { authConfig } from "../../authConfig.js";
 
 export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
@@ -6,16 +6,13 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
     const [errorMessage, setErrorMessage] = useState("");
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
-    const [tos, setTos] = useState(true);
 
     const [formOneClass, setFormOneClass] = useState("");
     const [formTwoClass, setFormTwoClass] = useState("hide");
     const [formThreeClass, setFormThreeClass] = useState("hide");
 
-    const [continuationToken, setContinuationToken] = useState(true);
+    const continuationToken = useRef("init value");
     const [oob, setOob] = useState("");
-
-    const [displayName, setSisplayName] = useState("");
     const [flowStarted, setFlowStarted] = useState(false);
 
     let interval, count;
@@ -45,7 +42,7 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
         formData.append('client_id', authConfig.appID);
         formData.append('challenge_type', 'oob redirect');
         formData.append('username', username);
-        
+
         // Invoke Microsoft Entra exteranl ID stat endpoint 
         fetch(authConfig.baseUrl + '/resetpassword/v1.0/start', {
             method: 'POST',
@@ -105,7 +102,8 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
                 else {
                     // Proceed to the next step
                     // Show the email validation value 
-                    setContinuationToken(response.continuation_token);
+                    continuationToken.current = response.continuation_token;
+
                     setFormOneClass("hide");
                     setFormTwoClass("");
                     setFormThreeClass("hide");
@@ -130,7 +128,7 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
         const formData = new FormData();
         formData.append('client_id', authConfig.appID);
         formData.append('grant_type', 'oob');
-        formData.append('continuation_token', continuationToken);
+        formData.append('continuation_token', continuationToken.current);
         formData.append('oob', oob);
 
         // Invoke Microsoft Entra exteranl ID challenge endpoint 
@@ -152,7 +150,8 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
                 else {
                     // Proceed to the next step
                     // Call the token endpoint 
-                    setContinuationToken(response.continuation_token);
+                    continuationToken.current = response.continuation_token;
+
                     setPassword("")
                     setFormOneClass("hide");
                     setFormTwoClass("hide");
@@ -173,11 +172,14 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
         // Start the flow
         console.log("SSPR_4_Submit started");
 
+        // Start the animation
+        setFlowStarted(true);
+
         // Prepare the request data
         const formData = new FormData();
         formData.append('client_id', authConfig.appID);
         formData.append('new_password', password);
-        formData.append('continuation_token', continuationToken);
+        formData.append('continuation_token', continuationToken.current);
 
         // Invoke Microsoft Entra exteranl ID challenge endpoint 
         fetch(authConfig.baseUrl + '/resetpassword/v1.0/submit', {
@@ -197,11 +199,10 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
                 }
                 else {
                     // Proceed to the next step
-                    console.log(response.continuation_token)
-                    setContinuationToken(response.continuation_token);
+                    continuationToken.current = response.continuation_token;
 
                     count = 0;
-                    interval = setInterval(SSPR_5_pollCompletion, 3000);
+                    interval = setInterval(SSPR_5_pollCompletion, 2000);
                 }
             })
             .catch((error) => {
@@ -216,16 +217,15 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
         // Start the flow
         console.log("SSPR_5_pollCompletion started");
 
-        count+=1;
-        if (count >= 5)
-        {
+        count += 1;
+        if (count >= 5) {
             clearInterval(interval);
         }
 
         // Prepare the request data
         const formData = new FormData();
         formData.append('client_id', authConfig.appID);
-        formData.append('continuation_token', continuationToken);
+        formData.append('continuation_token', continuationToken.current);
 
         // Invoke Microsoft Entra exteranl ID challenge endpoint 
         fetch(authConfig.baseUrl + '/resetpassword/v1.0/poll_completion', {
@@ -240,12 +240,21 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
                 if (response.error) {
                     // Error handling
                     console.log("SSPR_5_pollCompletion return error:");
+
+                    // Stop the animation
                     setFlowStarted(false)
+
+                    // Show the error message
                     setErrorMessage(getErrorMessage(response));
                 }
                 else {
-                    setFlowStarted(false);
+                    // Clear the calls to check the status
+                    clearInterval(interval);
                     console.log("COMPLETED!!!")
+
+                    // Proceed to the next step
+                    continuationToken.current = response.continuation_token;
+                    SSPR_6_token();
                 }
             })
             .catch((error) => {
@@ -254,17 +263,72 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
             }
             );;
     }
+
+    function SSPR_6_token() {
+
+        // Start the flow
+        console.log("SSPR_6_token started");
+
+        // Prepare the request data
+        const formData = new FormData();
+        formData.append('client_id', authConfig.appID);
+        formData.append('continuation_token', continuationToken.current);
+        formData.append('grant_type', "continuation_token");
+        formData.append('username', username);
+        formData.append('scope', authConfig.scopes);
+
+        // Invoke Microsoft Entra exteranl ID token endpoint 
+        fetch(authConfig.baseUrl + '/oauth2/v2.0/token', {
+            method: 'POST',
+            mode: 'cors',
+            body: formData
+
+        }).then((response) => response.json())
+            .then((response) => {
+                console.log(response)
+
+                if (response.error) {
+                    // Error handling
+                    console.log("SSPR_6_token return error:");
+
+                    // Stop the animation
+                    setFlowStarted(false)
+
+                    // Show the error message
+                    setErrorMessage(getErrorMessage(response));
+                }
+                else {
+                    // Stop the animation
+                    setFlowStarted(false);
+
+                    // Get and store the access token
+                    localStorage.setItem("accessToken", response.access_token);
+
+                    // Get the claims from the token
+                    let claims = JSON.parse(window.atob(response.access_token.split('.')[1]))
+
+                    console.log(claims.name)
+                    setDisplayNameSate(claims.name);
+                }
+            })
+            .catch((error) => {
+                setFlowStarted(false);
+                setErrorMessage(error);
+            }
+            );;
+    }
+
     return (
 
         <>
             <h3>Passwrod reset</h3>
-
+            {/* Password reset step one */}
             <div className={formOneClass}>
                 <div className="mb-3">
                     <label htmlFor="attEmail" className="form-label">Email address</label>
-                    <input type="email" className="form-control" id="attEmail"  value={username}
+                    <input type="email" className="form-control" id="attEmail" value={username}
                         onChange={(e) => setUsername(e.target.value)} />
-                    <a href="#" className="wg-identity-link" onClick={goToSignInPassword}> Remember your password?</a>
+                    <a href="/#" className="wg-identity-link" onClick={goToSignInPassword}> Remember your password?</a>
                 </div>
                 <div className="mb-3">
                     {errorMessage !== "" && <div className="wg-identity-error">
@@ -283,6 +347,7 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
                 </div>
             </div>
 
+            {/* Password reset step two */}
             <div className={formTwoClass}>
                 <div className="mb-3">
                     <label htmlFor="attOTP" className="form-label">Enter code</label>
@@ -306,8 +371,7 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
                 </div>
             </div>
 
-
-
+            {/* Password reset step three */}
             <div className={formThreeClass}>
                 <div className="mb-3">
                     <label htmlFor="attPassword" className="form-label">Password</label>
