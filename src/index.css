@@ -26,6 +26,13 @@ code {
   margin-left: 5px
 }
 
+.margin-top-minus-5 {
+  margin-top: -5px;
+}
+
+.fs-13{
+  font-size: 13pt;
+}
 .wg-white {
   color: white !important;
 }
