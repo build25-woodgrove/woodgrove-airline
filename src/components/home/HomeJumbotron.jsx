@@ -6,8 +6,8 @@ export const HomeJumbotron = (prop) => {
     var twoWeeks = new Date();
     twoWeeks.setDate(today.getDate() + 14)
 
-    const [departureDate, setDepartureDate] = useState(`${today.getDate()}/${today.getMonth()}/${today.getFullYear()}`);
-    const [returnDate, setReturnDate] = useState(`${twoWeeks.getDate()}/${twoWeeks.getMonth()}/${twoWeeks.getFullYear()}`);
+    const [departureDate, setDepartureDate] = useState(`${today.getDate()}/${today.getMonth() + 1}/${today.getFullYear()}`);
+    const [returnDate, setReturnDate] = useState(`${twoWeeks.getDate()}/${twoWeeks.getMonth() + 1}/${twoWeeks.getFullYear()}`);
 
     return <>
         <div className="wg-jumbotron"></div>
