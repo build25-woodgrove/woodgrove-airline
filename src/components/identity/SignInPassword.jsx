@@ -16,6 +16,19 @@ export const SignInPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
         setSignInFlowState(3);
     }
 
+    const handleApiResponse = async (httpResponse) => {
+        // Check if the response has JSON content
+        const contentType = httpResponse.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+            // Handle HTTP error responses (status codes outside 200-299)
+            setFlowStarted(false);
+            setErrorMessage("HTTP error: " + httpResponse.status);
+            return null;
+        }
+
+        return httpResponse.json();
+    }
+
     function getErrorMessage(error) {
         if (error.error_description) {
             let i = error.error_description.indexOf("Trace");
@@ -44,37 +57,38 @@ export const SignInPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
             method: 'POST',
             mode: 'cors',
             body: formData
+        }).then((httpResponse) => {
+            return handleApiResponse(httpResponse);
+        }).then((response) => {
+            if (response === null) {
+                return;
+            }
 
-        }).then((response) => response.json())
-            .then((response) => {
-                console.log(response)
+            console.log(response)
 
-                if (response.error) {
-                    // Error handling
-                    console.log("PasswordLogin_1_Initiate return error:");
-                    setFlowStarted(false)
+            if (response.error) {
+                // Error handling
+                console.log("PasswordLogin_1_Initiate return error:");
+                setFlowStarted(false)
 
-                    // Known error 
-                    if (response.error === "user_not_found") {
-                        setErrorMessage("We couldn't find an account with this email address.");
-                    }
-                    else {
-                        // Unknown error
-                        setErrorMessage(getErrorMessage(response));
-                    }
+                // Known error 
+                if (response.error === "user_not_found") {
+                    setErrorMessage("We're sorry, but the username or password you entered is incorrect.");
                 }
                 else {
-                    // Proceed to the next step
-                    // Call the challenge endpoint 
-                    PasswordLogin_2_Challenge(response.continuation_token);
+                    // Unknown error
+                    setErrorMessage(getErrorMessage(response));
                 }
-            })
-            .catch((error) => {
-                setFlowStarted(false);
-                setErrorMessage(error);
             }
-            );;
-        // });
+            else {
+                // Proceed to the next step
+                // Call the challenge endpoint 
+                PasswordLogin_2_Challenge(response.continuation_token);
+            }
+        }).catch((error) => {
+            setFlowStarted(false);
+            setErrorMessage(error);
+        });
     }
 
     function PasswordLogin_2_Challenge(continuation_token) {
@@ -95,28 +109,31 @@ export const SignInPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
             mode: 'cors',
             body: formData
 
-        }).then((response) => response.json())
-            .then((response) => {
-                console.log(response)
-
-                if (response.error) {
-                    // Error handling
-                    console.log("PasswordLogin_2_Challenge return error:");
-                    setFlowStarted(false)
-                    setErrorMessage(getErrorMessage(response));
-                }
-                else {
-                    // Proceed to the next step
-                    // Call the token endpoint 
-                    PasswordLogin_3_Token(response.continuation_token);
-                }
-            })
-            .catch((error) => {
-                setFlowStarted(false);
-                setErrorMessage(error);
+        }).then((httpResponse) => {
+            return handleApiResponse(httpResponse);
+        }).then((response) => {
+            if (response === null) {
+                return;
             }
-            );;
-        // });
+            console.log(response)
+
+            if (response.error) {
+                
+                // Error handling
+                console.log("PasswordLogin_2_Challenge return error:");
+                setFlowStarted(false)
+                setErrorMessage(getErrorMessage(response));
+            }
+            else {
+                // Proceed to the next step
+                // Call the token endpoint 
+                PasswordLogin_3_Token(response.continuation_token);
+            }
+        }).catch((error) => {
+            setFlowStarted(false);
+            setErrorMessage(error);
+        }
+        );
     }
 
     function PasswordLogin_3_Token(continuation_token) {
@@ -139,43 +156,45 @@ export const SignInPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
             mode: 'cors',
             body: formData
 
-        }).then((response) => response.json())
-            .then((response) => {
-                console.log(response)
+        }).then((httpResponse) => {
+            return handleApiResponse(httpResponse);
+        }).then((response) => {
+            if (response === null) {
+                return;
+            }
+            console.log(response)
 
-                if (response.error) {
-                    // Error handling
-                    console.log("PasswordLogin_3_Token return error:");
-                    setFlowStarted(false)
+            if (response.error) {
+                // Error handling
+                console.log("PasswordLogin_3_Token return error:");
+                setFlowStarted(false)
 
-                    // Known error 
-                    if (response.error === "user_not_found") {
-                        setErrorMessage("We couldn't find an account with this email address.");
-                    }
-                    else {
-                        // Unknown error
-                        setErrorMessage(getErrorMessage(response));
-                    }
+                // Known error 
+                if (response.error === "invalid_grant") {
+                    setErrorMessage("We're sorry, but the username or password you entered is incorrect.");
                 }
                 else {
-                    setFlowStarted(false)
-
-                    // Get and store the access token
-                    localStorage.setItem("accessToken", response.access_token);
-
-                    // Get the claims from the token
-                    let claims = JSON.parse(window.atob(response.access_token.split('.')[1]))
-
-                    console.log(claims.name)
-                    setDisplayNameSate(claims.name);
+                    // Unknown error
+                    setErrorMessage(getErrorMessage(response));
                 }
-            })
-            .catch((error) => {
-                setFlowStarted(false);
-                setErrorMessage(error);
             }
-            );;
-        // });
+            else {
+                setFlowStarted(false)
+
+                // Get and store the access token
+                localStorage.setItem("accessToken", response.access_token);
+
+                // Get the claims from the token
+                let claims = JSON.parse(window.atob(response.access_token.split('.')[1]))
+
+                console.log(claims.name)
+                setDisplayNameSate(claims.name);
+            }
+        }).catch((error) => {
+            setFlowStarted(false);
+            setErrorMessage(error);
+        }
+        );
     }
 
 
@@ -208,7 +227,7 @@ export const SignInPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
             </div>
 
             <div className="mb-3">
-                {errorMessage !== "" && <div className="wg-identity-error">
+                {errorMessage !== "" && <div className="alert alert-danger">
                     {errorMessage}
                 </div >
                 }

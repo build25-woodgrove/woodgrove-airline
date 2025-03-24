@@ -21,6 +21,19 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
         setSignInFlowState(1);
     }
 
+    const handleApiResponse = async (httpResponse) => {
+        // Check if the response has JSON content
+        const contentType = httpResponse.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+            // Handle HTTP error responses (status codes outside 200-299)
+            setFlowStarted(false);
+            setErrorMessage("HTTP error: " + httpResponse.status);
+            return null;
+        }
+
+        return httpResponse.json();
+    }
+
     function getErrorMessage(error) {
         if (error.error_description) {
             let i = error.error_description.indexOf("Trace");
@@ -49,27 +62,37 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
             mode: 'cors',
             body: formData
 
-        }).then((response) => response.json())
-            .then((response) => {
-                console.log(response)
+        }).then((httpResponse) => {
+            return handleApiResponse(httpResponse);
+        }).then((response) => {
+            if (response === null) {
+                return;
+            }
+            console.log(response)
 
-                if (response.error) {
-                    // Error handling
-                    console.log("SSPR_1_Start return error:");
-                    setFlowStarted(false)
-                    setErrorMessage(getErrorMessage(response));
+            if (response.error) {
+                // Error handling
+                console.log("SSPR_1_Start return error:");
+                setFlowStarted(false)
+
+                // Known error 
+                if (response.error === "user_not_found") {
+                    setErrorMessage("We couldn't find an account with this email address.");
                 }
                 else {
-                    // Proceed to the next step
-                    // Call the challenge endpoint 
-                    SSPR_2_Challenge(response.continuation_token);
+                    setErrorMessage(getErrorMessage(response));
                 }
-            })
-            .catch((error) => {
-                setFlowStarted(false);
-                setErrorMessage(error);
             }
-            );;
+            else {
+                // Proceed to the next step
+                // Call the challenge endpoint 
+                SSPR_2_Challenge(response.continuation_token);
+            }
+        }).catch((error) => {
+            setFlowStarted(false);
+            setErrorMessage(error);
+        }
+        );
     }
 
     function SSPR_2_Challenge(continuation_token) {
@@ -89,32 +112,35 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
             mode: 'cors',
             body: formData
 
-        }).then((response) => response.json())
-            .then((response) => {
-                console.log(response)
-
-                if (response.error) {
-                    // Error handling
-                    console.log("SSPR_2_Challenge return error:");
-                    setFlowStarted(false)
-                    setErrorMessage(getErrorMessage(response));
-                }
-                else {
-                    // Proceed to the next step
-                    // Show the email validation value 
-                    continuationToken.current = response.continuation_token;
-
-                    setFormOneClass("hide");
-                    setFormTwoClass("");
-                    setFormThreeClass("hide");
-                    setFlowStarted(false);
-                }
-            })
-            .catch((error) => {
-                setFlowStarted(false);
-                setErrorMessage(error);
+        }).then((httpResponse) => {
+            return handleApiResponse(httpResponse);
+        }).then((response) => {
+            if (response === null) {
+                return;
             }
-            );;
+            console.log(response)
+
+            if (response.error) {
+                // Error handling
+                console.log("SSPR_2_Challenge return error:");
+                setFlowStarted(false)
+                setErrorMessage(getErrorMessage(response));
+            }
+            else {
+                // Proceed to the next step
+                // Show the email validation value 
+                continuationToken.current = response.continuation_token;
+
+                setFormOneClass("hide");
+                setFormTwoClass("");
+                setFormThreeClass("hide");
+                setFlowStarted(false);
+            }
+        }).catch((error) => {
+            setFlowStarted(false);
+            setErrorMessage(error);
+        }
+        );
     }
 
     function SSPR_3_VerifyOOB() {
@@ -137,33 +163,43 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
             mode: 'cors',
             body: formData
 
-        }).then((response) => response.json())
-            .then((response) => {
-                console.log(response)
+        }).then((httpResponse) => {
+            return handleApiResponse(httpResponse);
+        }).then((response) => {
+            if (response === null) {
+                return;
+            }
+            console.log(response)
 
-                if (response.error) {
-                    // Error handling
-                    console.log("SSPR_3_VerifyOOB return error:");
-                    setFlowStarted(false)
-                    setErrorMessage(getErrorMessage(response));
+            if (response.error) {
+                // Error handling
+                console.log("SSPR_3_VerifyOOB return error:");
+                setFlowStarted(false)
+
+                // Known error 
+                if (response.error === "invalid_grant") {
+                    setErrorMessage("Invalid verification code entered.");
                 }
                 else {
-                    // Proceed to the next step
-                    // Call the token endpoint 
-                    continuationToken.current = response.continuation_token;
-
-                    setPassword("")
-                    setFormOneClass("hide");
-                    setFormTwoClass("hide");
-                    setFormThreeClass("");
-                    setFlowStarted(false);
+                    setErrorMessage(getErrorMessage(response));
                 }
-            })
-            .catch((error) => {
-                setFlowStarted(false);
-                setErrorMessage(error);
             }
-            );;
+            else {
+                // Proceed to the next step
+                // Call the token endpoint 
+                continuationToken.current = response.continuation_token;
+
+                setPassword("")
+                setFormOneClass("hide");
+                setFormTwoClass("hide");
+                setFormThreeClass("");
+                setFlowStarted(false);
+            }
+        }).catch((error) => {
+            setFlowStarted(false);
+            setErrorMessage(error);
+        }
+        );
     }
 
 
@@ -187,29 +223,32 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
             mode: 'cors',
             body: formData
 
-        }).then((response) => response.json())
-            .then((response) => {
-                console.log(response)
-
-                if (response.error) {
-                    // Error handling
-                    console.log("SSPR_4_Submit return error:");
-                    setFlowStarted(false)
-                    setErrorMessage(getErrorMessage(response));
-                }
-                else {
-                    // Proceed to the next step
-                    continuationToken.current = response.continuation_token;
-
-                    count = 0;
-                    interval = setInterval(SSPR_5_pollCompletion, 2000);
-                }
-            })
-            .catch((error) => {
-                setFlowStarted(false);
-                setErrorMessage(error);
+        }).then((httpResponse) => {
+            return handleApiResponse(httpResponse);
+        }).then((response) => {
+            if (response === null) {
+                return;
             }
-            );;
+            console.log(response)
+
+            if (response.error) {
+                // Error handling
+                console.log("SSPR_4_Submit return error:");
+                setFlowStarted(false)
+                setErrorMessage(getErrorMessage(response));
+            }
+            else {
+                // Proceed to the next step
+                continuationToken.current = response.continuation_token;
+
+                count = 0;
+                interval = setInterval(SSPR_5_pollCompletion, 2000);
+            }
+        }).catch((error) => {
+            setFlowStarted(false);
+            setErrorMessage(error);
+        }
+        );
     }
 
     function SSPR_5_pollCompletion() {
@@ -233,35 +272,38 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
             mode: 'cors',
             body: formData
 
-        }).then((response) => response.json())
-            .then((response) => {
-                console.log(response)
-
-                if (response.error) {
-                    // Error handling
-                    console.log("SSPR_5_pollCompletion return error:");
-
-                    // Stop the animation
-                    setFlowStarted(false)
-
-                    // Show the error message
-                    setErrorMessage(getErrorMessage(response));
-                }
-                else {
-                    // Clear the calls to check the status
-                    clearInterval(interval);
-                    console.log("COMPLETED!!!")
-
-                    // Proceed to the next step
-                    continuationToken.current = response.continuation_token;
-                    SSPR_6_token();
-                }
-            })
-            .catch((error) => {
-                setFlowStarted(false);
-                setErrorMessage(error);
+        }).then((httpResponse) => {
+            return handleApiResponse(httpResponse);
+        }).then((response) => {
+            if (response === null) {
+                return;
             }
-            );;
+            console.log(response)
+
+            if (response.error) {
+                // Error handling
+                console.log("SSPR_5_pollCompletion return error:");
+
+                // Stop the animation
+                setFlowStarted(false)
+
+                // Show the error message
+                setErrorMessage(getErrorMessage(response));
+            }
+            else {
+                // Clear the calls to check the status
+                clearInterval(interval);
+                console.log("COMPLETED!!!")
+
+                // Proceed to the next step
+                continuationToken.current = response.continuation_token;
+                SSPR_6_token();
+            }
+        }).catch((error) => {
+            setFlowStarted(false);
+            setErrorMessage(error);
+        }
+        );
     }
 
     function SSPR_6_token() {
@@ -283,39 +325,42 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
             mode: 'cors',
             body: formData
 
-        }).then((response) => response.json())
-            .then((response) => {
-                console.log(response)
-
-                if (response.error) {
-                    // Error handling
-                    console.log("SSPR_6_token return error:");
-
-                    // Stop the animation
-                    setFlowStarted(false)
-
-                    // Show the error message
-                    setErrorMessage(getErrorMessage(response));
-                }
-                else {
-                    // Stop the animation
-                    setFlowStarted(false);
-
-                    // Get and store the access token
-                    localStorage.setItem("accessToken", response.access_token);
-
-                    // Get the claims from the token
-                    let claims = JSON.parse(window.atob(response.access_token.split('.')[1]))
-
-                    console.log(claims.name)
-                    setDisplayNameSate(claims.name);
-                }
-            })
-            .catch((error) => {
-                setFlowStarted(false);
-                setErrorMessage(error);
+        }).then((httpResponse) => {
+            return handleApiResponse(httpResponse);
+        }).then((response) => {
+            if (response === null) {
+                return;
             }
-            );;
+            console.log(response)
+
+            if (response.error) {
+                // Error handling
+                console.log("SSPR_6_token return error:");
+
+                // Stop the animation
+                setFlowStarted(false)
+
+                // Show the error message
+                setErrorMessage(getErrorMessage(response));
+            }
+            else {
+                // Stop the animation
+                setFlowStarted(false);
+
+                // Get and store the access token
+                localStorage.setItem("accessToken", response.access_token);
+
+                // Get the claims from the token
+                let claims = JSON.parse(window.atob(response.access_token.split('.')[1]))
+
+                console.log(claims.name)
+                setDisplayNameSate(claims.name);
+            }
+        }).catch((error) => {
+            setFlowStarted(false);
+            setErrorMessage(error);
+        }
+        );
     }
 
     return (
@@ -331,7 +376,7 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
                     <a href="/#" className="wg-identity-link" onClick={goToSignInPassword}> Remember your password?</a>
                 </div>
                 <div className="mb-3">
-                    {errorMessage !== "" && <div className="wg-identity-error">
+                    {errorMessage !== "" && <div className="alert alert-danger">
                         {errorMessage}
                     </div >
                     }
@@ -354,7 +399,7 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
                         onChange={(e) => setOob(e.target.value)} />
                 </div>
                 <div className="mb-3">
-                    {errorMessage !== "" && <div className="wg-identity-error">
+                    {errorMessage !== "" && <div className="alert alert-danger">
                         {errorMessage}
                     </div >
                     }
@@ -381,7 +426,7 @@ export const Sspr = ({ setSignInFlowState, setDisplayNameSate }) => {
                     <input type="password" className="form-control" id="attReEnterPassword" />
                 </div>
                 <div className="mb-3">
-                    {errorMessage !== "" && <div className="wg-identity-error">
+                    {errorMessage !== "" && <div className="alert alert-danger">
                         {errorMessage}
                     </div >
                     }

@@ -21,6 +21,19 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
         setSignInFlowState(1);
     }
 
+    const handleApiResponse = async (httpResponse) => {
+        // Check if the response has JSON content
+        const contentType = httpResponse.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+            // Handle HTTP error responses (status codes outside 200-299)
+            setFlowStarted(false);
+            setErrorMessage("HTTP error: " + httpResponse.status);
+            return null;
+        }
+
+        return httpResponse.json();
+    }
+
     function getErrorMessage(error) {
         if (error.error_description) {
             let i = error.error_description.indexOf("Trace");
@@ -46,34 +59,37 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
         formData.append('attributes',
             '{"displayName": "' + displayName + '", "extension_0cae61cc83e94edd978ec2fde3c5f2f3_PolicyAgreement" : true}');
 
-
         // Invoke Microsoft Entra exteranl ID stat endpoint 
         fetch(authConfig.baseUrl + '/signup/v1.0/start', {
             method: 'POST',
             mode: 'cors',
             body: formData
 
-        }).then((response) => response.json())
-            .then((response) => {
-                console.log(response)
+        }).then((httpResponse) => {
+            return handleApiResponse(httpResponse);
+        }).then((response) => {
+            if (response === null) {
+                return;
+            }
+            console.log(response)
 
-                if (response.error) {
-                    // Error handling
-                    console.log("SignUp_1_Start return error:");
-                    setFlowStarted(false)
-                    setErrorMessage(getErrorMessage(response));
-                }
-                else {
-                    // Proceed to the next step
-                    // Call the challenge endpoint 
-                    SignUp_2_Challenge(response.continuation_token);
-                }
-            })
+            if (response.error) {
+                // Error handling
+                console.log("SignUp_1_Start return error:");
+                setFlowStarted(false)
+                setErrorMessage(getErrorMessage(response));
+            }
+            else {
+                // Proceed to the next step
+                // Call the challenge endpoint 
+                SignUp_2_Challenge(response.continuation_token);
+            }
+        })
             .catch((error) => {
                 setFlowStarted(false);
                 setErrorMessage(error);
             }
-            );;
+            );
     }
 
     function SignUp_2_Challenge(continuation_token) {
@@ -92,30 +108,33 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
             mode: 'cors',
             body: formData
 
-        }).then((response) => response.json())
-            .then((response) => {
-                console.log(response)
-
-                if (response.error) {
-                    // Error handling
-                    console.log("SignUp_2_Challenge return error:");
-                    setFlowStarted(false)
-                    setErrorMessage(getErrorMessage(response));
-                }
-                else {
-                    // Proceed to the next step
-                    // Show the email validation value 
-                    continuationToken.current = response.continuation_token;
-                    setFormOneClass("hide");
-                    setFormTwoClass("");
-                    setFlowStarted(false);
-                }
-            })
-            .catch((error) => {
-                setFlowStarted(false);
-                setErrorMessage(error);
+        }).then((httpResponse) => {
+            return handleApiResponse(httpResponse);
+        }).then((response) => {
+            if (response === null) {
+                return;
             }
-            );;
+            console.log(response)
+
+            if (response.error) {
+                // Error handling
+                console.log("SignUp_2_Challenge return error:");
+                setFlowStarted(false)
+                setErrorMessage(getErrorMessage(response));
+            }
+            else {
+                // Proceed to the next step
+                // Show the email validation value 
+                continuationToken.current = response.continuation_token;
+                setFormOneClass("hide");
+                setFormTwoClass("");
+                setFlowStarted(false);
+            }
+        }).catch((error) => {
+            setFlowStarted(false);
+            setErrorMessage(error);
+        }
+        );
     }
 
     function SignUp_3_VerifyOOB(continuation_token) {
@@ -137,29 +156,31 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
             method: 'POST',
             mode: 'cors',
             body: formData
-
-        }).then((response) => response.json())
-            .then((response) => {
-                console.log(response)
-
-                if (response.error) {
-                    // Error handling
-                    console.log("SignUp_3_VerifyOOB return error:");
-                    setFlowStarted(false)
-                    setErrorMessage(getErrorMessage(response));
-                }
-                else {
-                    // Proceed to the next step
-                    // Call the token endpoint 
-                    continuationToken.current = response.continuation_token;
-                    SignUp_4_token();
-                }
-            })
-            .catch((error) => {
-                setFlowStarted(false);
-                setErrorMessage(error);
+        }).then((httpResponse) => {
+            return handleApiResponse(httpResponse);
+        }).then((response) => {
+            if (response === null) {
+                return;
             }
-            );;
+
+            console.log(response)
+
+            if (response.error) {
+                // Error handling
+                console.log("SignUp_3_VerifyOOB return error:");
+                setFlowStarted(false)
+                setErrorMessage(getErrorMessage(response));
+            }
+            else {
+                // Proceed to the next step
+                // Call the token endpoint 
+                continuationToken.current = response.continuation_token;
+                SignUp_4_token();
+            }
+        }).catch((error) => {
+            setFlowStarted(false);
+            setErrorMessage(error);
+        });
     }
 
     function SignUp_4_token() {
@@ -181,40 +202,44 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
             mode: 'cors',
             body: formData
 
-        }).then((response) => response.json())
-            .then((response) => {
-                console.log(response)
-
-                if (response.error) {
-                    // Error handling
-                    console.log("SignUp_4_token return error:");
-
-                    // Stop the animation
-                    setFlowStarted(false)
-
-                    // Show the error message
-                    setErrorMessage(getErrorMessage(response));
-                }
-                else {
-                    // Stop the animation
-                    setFlowStarted(false);
-
-                    // Get and store the access token
-                    localStorage.setItem("accessToken", response.access_token);
-
-                    // Get the claims from the token
-                    let claims = JSON.parse(window.atob(response.access_token.split('.')[1]))
-
-                    console.log(claims.name)
-                    setDisplayNameSate(claims.name);
-                }
-            })
-            .catch((error) => {
-                setFlowStarted(false);
-                setErrorMessage(error);
+        }).then((httpResponse) => {
+            return handleApiResponse(httpResponse);
+        }).then((response) => {
+            if (response === null) {
+                return;
             }
-            );;
+
+            console.log(response)
+
+            if (response.error) {
+                // Error handling
+                console.log("SignUp_4_token return error:");
+
+                // Stop the animation
+                setFlowStarted(false)
+
+                // Show the error message
+                setErrorMessage(getErrorMessage(response));
+            }
+            else {
+                // Stop the animation
+                setFlowStarted(false);
+
+                // Get and store the access token
+                localStorage.setItem("accessToken", response.access_token);
+
+                // Get the claims from the token
+                let claims = JSON.parse(window.atob(response.access_token.split('.')[1]))
+
+                console.log(claims.name)
+                setDisplayNameSate(claims.name);
+            }
+        }).catch((error) => {
+            setFlowStarted(false);
+            setErrorMessage(error);
+        });
     }
+
     return (
 
         <>
@@ -250,7 +275,7 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
                     </label>
                 </div>
                 <div className="mb-3">
-                    {errorMessage !== "" && <div className="wg-identity-error">
+                    {errorMessage !== "" && <div className="alert alert-danger">
                         {errorMessage}
                     </div >
                     }
@@ -273,7 +298,7 @@ export const SignUpPassword = ({ setSignInFlowState, setDisplayNameSate }) => {
                         onChange={(e) => setOob(e.target.value)} />
                 </div>
                 <div className="mb-3">
-                    {errorMessage !== "" && <div className="wg-identity-error">
+                    {errorMessage !== "" && <div className="alert alert-danger">
                         {errorMessage}
                     </div >
                     }
