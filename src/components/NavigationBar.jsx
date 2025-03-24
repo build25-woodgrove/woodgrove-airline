@@ -40,20 +40,20 @@ export function NavigationBar() {
                         <div className="container-fluid">
                             <Link to={`/`} className="navbar-brand wg-white"><img className="wg-header-logo" src={require('../images/logo.svg').default} alt="Woodgrove logo 2" /> Woodgrove Airline</Link>
 
-                            <button className="navbar-toggler" type="button" data-bs-toggle="collapse"
+                            {/* <button className="navbar-toggler" type="button" data-bs-toggle="collapse"
                                 data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false"
                                 aria-label="Toggle navigation">
                                 <span className="navbar-toggler-icon"></span>
-                            </button>
+                            </button> */}
 
-                            <div className="collapse navbar-collapse" id="navbarContent">
-                                <div className="navbar-nav me-auto mb-2"> </div>
-                                <ul className="navbar-nav">
+                            <div className="" id="navbarContent">
+                                {/* <div className="navbar-nav me-auto mb-2"> </div> */}
+                                <ul className="navbar-nav .wg-navbar-signin">
 
                                     {/* UI elements for unauthenticated users */}
                                     {displayName === "" &&
                                         <li className="nav-item dropdown">
-                                            <Link className="nav-link wg-white wg-identity-signIn-button" onClick={toggleLoginPopup}>Sign in</Link>
+                                            <Link className="nav-link wg-white wg-identity-signIn-button" onClick={toggleLoginPopup}><i class="bi bi-person-circle"></i>&nbsp; Sign in</Link>
                                             <div className="loginPopupWrap">
                                                 <div id="loginPopupContainer" className={loginPopupClass}>
 
@@ -89,13 +89,13 @@ export function NavigationBar() {
                                     {displayName !== "" &&
                                         <>
                                             <li className="nav-item">
-                                                <Link to={`token`} className="nav-link wg-white">{displayName}</Link>
+                                                <Link to={`token`} className="nav-link wg-white"><i class="bi bi-person-circle"></i> {displayName} &nbsp; </Link>
                                             </li>
                                             {/* <li className="nav-item">
                                                 <Link to={`profile`} className="nav-link wg-white">Profile</Link>
                                             </li> */}
                                             <li className="nav-item">
-                                                <Link className="nav-link wg-white" onClick={signOut}>Sign out</Link>
+                                                <Link className="nav-link wg-white" onClick={signOut}><i class="bi bi-box-arrow-right"></i> Sign out</Link>
                                             </li>
                                         </>}
                                 </ul>
